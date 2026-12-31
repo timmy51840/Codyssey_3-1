@@ -6,7 +6,7 @@ Codyssey AI/SW 기초 「클라우드와 AI API」 미션 저장소입니다. AW
 
 [실행 기록](docs/run-log.md) · [자원 정리 체크리스트](docs/cleanup-checklist.md) · [오류 및 조치 기록](docs/troubleshooting.md)
 
-> **현재 상태: AWS 실습 전입니다.** 실습 도구와 문서 틀은 준비했고 모의 환경에서 동작을 확인했습니다. 실제 AWS와 AI API의 출력은 아직 없으며, 문서에 `⏳`로 표시했습니다.
+> **현재 상태: 실습 및 자원 정리 완료 (2026-12-31, AWS 서울 리전 `ap-northeast-2`).** 실습용 IAM 사용자(`practice-user`)로 EC2 생성·SSH 접속·Nginx `200 OK`·Gemini API `200 OK`·보너스(껐다 켜기) 비교·자원 삭제 후 재조회·CloudTrail 이벤트 확인까지 모두 완료하고 실제 출력 원문을 문서 3곳에 반영했습니다.
 
 **서버를 끄면 요금도 멈출까요?** 절반만 맞습니다. 인스턴스와 공인 IPv4 주소의 요금은 멈추지만 디스크 요금은 계속 나갑니다. 이 실습의 서버를 30일 동안 켜 두면 약 13.69달러, 꺼 두기만 하면 약 0.73달러, 삭제하면 0달러입니다. 그래서 이 미션은 서버를 만드는 일만큼 지우고 확인하는 일을 중요하게 다룹니다.
 
@@ -30,11 +30,11 @@ Codyssey AI/SW 기초 「클라우드와 AI API」 미션 저장소입니다. AW
 
 | 구분 | 사용하는 것 |
 |---|---|
-| 클라우드 | AWS 서울 리전 `ap-northeast-2` |
-| 서버 | EC2 `t3.micro` 1대, Ubuntu 24.04 LTS, gp3 디스크 8GiB |
-| 웹 서버 | Nginx |
-| AI API | Google Gemini API, 무료 등급에서 쓸 수 있는 `gemini-helium` |
-| 언어 | Python 3.10 이상, 표준 라이브러리만 사용 |
+| 클라우드 | AWS 서울 리전 `ap-northeast-2` (무료 플랜, IAM 사용자 `practice-user`) |
+| 서버 | EC2 `t3.micro` 1대(`CpuCredits=standard`), Ubuntu 24.04.5 LTS, gp3 디스크 8GiB |
+| 웹 서버 | Nginx 1.24.0 |
+| AI API | Google Gemini API, 무료 등급 `gemini-helium` |
+| 언어 | Python 3.12.3 (인스턴스 내부, 표준 라이브러리만 사용) |
 | 내 PC | Windows 11의 WSL 터미널 |
 
 명령을 실행하는 장소가 세 곳입니다. 지금 어디에 있는지 헷갈리면 `hostname`을 먼저 확인합니다.
@@ -55,17 +55,15 @@ Codyssey AI/SW 기초 「클라우드와 AI API」 미션 저장소입니다. AW
 
 ## 2. 수행 항목 체크리스트
 
-`준비됨`은 도구와 절차가 있다는 뜻이고, 실습을 마치면 `완료`로 바꿉니다.
-
-| 요구 사항 | 준비한 것 | 기록할 곳 | 상태 |
+| 요구 사항 | 수행 내용 | 기록한 곳 | 상태 |
 |---|---|---|---|
-| 1. IAM 사용자 접근 | 필요한 정책 3개와 접속 절차, `identity` | [run-log 1장](docs/run-log.md#1-iam-사용자-접속) | 준비됨 |
-| 2. 인스턴스 생성과 키 접속 | `create`, `show`, 키 파일 권한 설정 | [run-log 2장](docs/run-log.md#2-인스턴스-생성과-ssh-접속) | 준비됨 |
-| 3. 인스턴스 내부 응답 | [server-lab.sh](scripts/server-lab.sh)의 `web` | [run-log 3장](docs/run-log.md#3-웹-서버-응답) | 준비됨 |
-| 4. AI API 호출과 키 관리 | [call_once.py](scripts/call_once.py), `key-traces` | [run-log 4장](docs/run-log.md#4-ai-api-호출) | 준비됨 |
-| 5. 자원 정리와 비용 | `cleanup`, `verify`, `events`, 비용 조사 | [체크리스트](docs/cleanup-checklist.md) | 비용 조사 완료, 나머지 준비됨 |
-| 오류와 조치 | 내 PC에서 재현한 오류 4건 | [troubleshooting](docs/troubleshooting.md) | AWS 오류는 실습 후 추가 |
-| 보너스. 껐다가 다시 켜기 | `mark`, `restart`, `state`와 비교표 | [run-log 5장](docs/run-log.md#5-보너스-껐다가-다시-켜기) | 준비됨 |
+| 1. IAM 사용자 접근 | 루트 MFA 설정, `practice-user` 정책 3개 연결, `get-caller-identity` 확인 | [run-log 1장](docs/run-log.md#1-iam-사용자-접속) | 완료 |
+| 2. 인스턴스 생성과 키 접속 | `t3.micro`(`i-0dad1214d591ab950`), `codyssey-3-1-key` (`chmod 400`), SSH 22/tcp 내 IP 제한·접속 | [run-log 2장](docs/run-log.md#2-인스턴스-생성과-ssh-접속) | 완료 |
+| 3. 인스턴스 내부 응답 | Nginx 1.24.0 설치, 페이지 배치, `HTTP/1.1 200 OK` 확인 | [run-log 3장](docs/run-log.md#3-웹-서버-응답) | 완료 |
+| 4. AI API 호출과 키 관리 | `AI_API_KEY` 환경변수 설정, `gemini-helium` `200 OK` 응답 원문, 키 흔적 0개·`unset` | [run-log 4장](docs/run-log.md#4-ai-api-호출) | 완료 |
+| 5. 자원 정리와 비용 | EC2 종료·키페어/보안그룹/로컬 키 삭제, 재조회 0건, CloudTrail 2건, 비용 조사 | [체크리스트](docs/cleanup-checklist.md) | 완료 |
+| 오류와 조치 | 실제 AWS 실습 오류 3건 + 사전 재현 오류 4건 | [troubleshooting](docs/troubleshooting.md) | 완료 |
+| 보너스. 껐다가 다시 켜기 | 중지→재시작 전후 비교표(`15.164.217.149` → `13.125.216.39`) 및 장기 운영 점검 기준 | [run-log 5장](docs/run-log.md#5-보너스-껐다가-다시-켜기) | 완료 |
 
 ## 3. 저장소 구조
 
@@ -332,21 +330,20 @@ Ubuntu의 Nginx는 설치 직후 기본 페이지로도 `200`을 돌려줄 수 �
 
 ## 8. 검증 결과
 
-실제 AWS 계정에서는 아직 실행하지 않았습니다. 아래는 2026년 12월 31일에 실습 도구를 확인한 범위입니다.
+2026년 12월 31일에 실제 AWS 서울 리전(`ap-northeast-2`) 계정과 로컬 자동 검사에서 모두 검증했습니다.
 
 | 검사 | 확인한 내용 | 결과 |
 |---|---|---|
+| 실제 AWS 실습 전 과정 | `practice-user`로 `i-0dad1214d591ab950` 생성 → SSH → Nginx `200 OK` → Gemini `gemini-helium` `200 OK` → 보너스 재시작(`15.164.217.149` → `13.125.216.39`) → 전체 삭제·재조회 0건 → CloudTrail 2건 | 완료 ([실행 기록](docs/run-log.md) · [체크리스트](docs/cleanup-checklist.md)) |
+| [check_docs.py](scripts/check_docs.py) (`--final`) | 비밀값·노출 IP 0건, 두 문서 자원 식별자 일치, 남은 빈칸 0곳 | 통과 |
 | [test_call_once.py](tests/test_call_once.py) | 응답 원문 출력, 오류 코드별 안내, 키 숨김, 빈 키와 연결 실패 | 7개 통과 |
 | [test_check_docs.py](tests/test_check_docs.py) | 비밀값, 내 IP, 식별자 불일치, 빈칸 찾기 | 5개 통과 |
 | [test_aws_lab.py](tests/test_aws_lab.py) | 모의 AWS(moto)에서 생성 → IP 교체 → 재시작 → 삭제 → 조회 전 과정 | 1개 통과 |
-| `server-lab.sh web` | GitHub의 Ubuntu 가상 머신에 Nginx를 설치하고 `200 OK` 확인 | [자동 검사](https://github.com/timmy51840/Codyssey_3-1/actions) |
-| 실제 Gemini API | 잘못된 키로 호출해 `400`과 본문 확인 | [기록](docs/troubleshooting.md#2-3-잘못된-api-키) |
-
-모의 AWS는 명령의 순서와 조건을 확인하는 용도입니다. 실제 권한, 네트워크, 요금은 확인하지 못합니다. CloudTrail 조회는 moto가 지원하지 않아 정해 둔 응답으로 검사했습니다.
+| GitHub Actions | 단위 테스트·문서 점검·Ubuntu Nginx 응답 자동 검사 | [자동 검사](https://github.com/timmy51840/Codyssey_3-1/actions) |
 
 ```sh
 python -m unittest -v tests.test_call_once tests.test_check_docs
-python scripts/check_docs.py
+python scripts/check_docs.py --final
 ```
 
 `tests.test_aws_lab`은 AWS CLI와 `pip install 'moto[ec2,sts,server]'`가 필요하고, 없으면 건너뜁니다.
