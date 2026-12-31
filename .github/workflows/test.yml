@@ -1,0 +1,37 @@
+name: Lab tools
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest -v tests.test_call_once tests.test_check_docs
+      - run: python scripts/check_docs.py
+  mock-aws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet 'moto[ec2,sts,server]==5.2.7'
+      - run: shellcheck scripts/*.sh
+      - run: python -m unittest -v tests.test_aws_lab
+  web-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash scripts/server-lab.sh web
+      - run: curl -sS -I http://localhost | grep -F '200 OK'
